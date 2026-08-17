@@ -1,0 +1,1 @@
+{"name":"比价小助手","short_name":"比价","start_url":"/price-pal/","display":"standalone","background_color":"#FAF7F2","lang":"en","scope":"/price-pal/","description":"移动端比价决策工具，算清到手价，多维评分给推荐","theme_color":"#FF8A65","orientation":"portrait","icons":[{"src":"favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
