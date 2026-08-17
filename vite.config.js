@@ -7,8 +7,8 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     vue(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      registerType: 'prompt',
+      includeAssets: ['favicon.svg', '.nojekyll'],
       manifest: {
         name: '比价小助手',
         short_name: '比价',

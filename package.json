@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "build:pages": "VITE_BASE=/price-pal/ vite build --mode pages",
+    "build:pages": "VITE_BASE=/price-pal/ vite build --mode pages && cp dist/index.html dist/404.html",
     "deploy:github": "npm run build:pages && gh-pages -d dist -b gh-pages -r https://github.com/Bubblefish888/price-pal.git",
     "deploy:gitee": "npm run build:pages && gh-pages -d dist -b gh-pages -r __GITEE_REPO__"
   },
