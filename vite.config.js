@@ -2,8 +2,8 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  base: process.env.VITE_BASE || '/',
   plugins: [
     vue(),
     VitePWA({
@@ -17,7 +17,7 @@ export default defineConfig({
         background_color: '#FAF7F2',
         display: 'standalone',
         orientation: 'portrait',
-        start_url: '/',
+        start_url: process.env.VITE_BASE || '/',
         icons: [
           {
             src: 'favicon.svg',
@@ -39,4 +39,4 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
   },
-})
+}))

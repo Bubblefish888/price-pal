@@ -1,9 +1,10 @@
 <script setup>
 // 单个候选商品编辑卡片
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { platformOptions, shopTypeOptions } from '../data/templates'
 import { calcPrice } from '../utils/engine'
 import { formatPrice, formatUnitPrice } from '../utils/format'
+import { parseProductLink } from '../utils/parser'
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
@@ -16,6 +17,61 @@ const emit = defineEmits(['update:modelValue', 'remove', 'toggle-expand'])
 const c = computed(() => props.modelValue)
 
 const priceInfo = computed(() => calcPrice(c.value))
+
+const parseInput = ref('')
+const parseResult = ref(null)
+
+function doParse() {
+  const raw = parseInput.value.trim()
+  if (!raw) {
+    alert('请先粘贴链接或分享文案')
+    return
+  }
+  const res = parseProductLink(raw)
+  parseResult.value = res
+  console.log('[parseProductLink] result:', res)
+
+  const hasHardFail = !res.ok || res.warnings.includes('未识别到有效链接')
+  if (hasHardFail) {
+    alert('解析失败：未识别到有效链接，请检查输入内容')
+    return
+  }
+
+  const merged = { ...c.value }
+
+  if (res.platform) {
+    console.log('[merge] platform:', merged.platform, '->', res.platform)
+    merged.platform = res.platform
+  }
+
+  if (res.title && !merged.name) {
+    console.log('[merge] name (was empty):', merged.name, '->', res.title)
+    merged.name = res.title
+  } else if (res.title && merged.name) {
+    console.log('[merge] name skipped (user already set): keep', merged.name, '(parsed was:', res.title, ')')
+  }
+
+  if (res.shopTypeHint && merged.shopType === 'third') {
+    console.log('[merge] shopType (was third):', merged.shopType, '->', res.shopTypeHint)
+    merged.shopType = res.shopTypeHint
+  } else if (res.shopTypeHint) {
+    console.log('[merge] shopType skipped (current not third default): keep', merged.shopType, '(hint was:', res.shopTypeHint, ')')
+  }
+
+  if (res.sourceUrl) {
+    const appendText = `原始链接：${res.sourceUrl}`
+    if (merged.note && merged.note.trim()) {
+      if (!merged.note.includes(res.sourceUrl)) {
+        merged.note = `${merged.note.trim()}\n${appendText}`
+      }
+    } else {
+      merged.note = appendText
+    }
+    console.log('[merge] note updated:', merged.note)
+  }
+
+  emit('update:modelValue', merged)
+}
 
 function update(field, val) {
   // 数字字段校验：非负数
@@ -63,6 +119,33 @@ function update(field, val) {
     </div>
 
     <div v-if="expanded" class="ce-body">
+      <!-- 粘贴链接快速填充 -->
+      <div class="ce-group">
+        <div class="ce-group-title">📋 粘贴链接快速填充</div>
+        <div class="parse-row">
+          <input
+            class="input parse-input"
+            type="text"
+            v-model="parseInput"
+            placeholder="粘贴分享链接/文案/淘口令，支持淘宝/天猫/京东/拼多多/抖音"
+          />
+          <button class="parse-btn" type="button" @click="doParse">解析</button>
+        </div>
+        <div v-if="parseResult" class="parse-result">
+          <div v-if="parseResult.ok" class="parse-success">
+            ✅ 已识别平台：{{ parseResult.platform }}，剩余字段请手动补充
+          </div>
+          <div v-else class="parse-error">
+            ❌ 解析未完全成功，请检查链接或手动补充
+          </div>
+          <div v-if="parseResult.warnings && parseResult.warnings.length" class="parse-warnings">
+            <div v-for="(w, idx) in parseResult.warnings" :key="idx" class="parse-warning-item">
+              ⚠️ {{ w }}
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 基本信息 -->
       <div class="ce-group">
         <div class="ce-group-title">基本信息</div>
@@ -486,5 +569,61 @@ function update(field, val) {
 .ce-preview-row:first-child strong {
   font-size: 17px;
   color: var(--color-primary);
+}
+.parse-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.parse-input {
+  flex: 1;
+  min-width: 0;
+}
+.parse-btn {
+  padding: 0 16px;
+  border-radius: var(--radius-input);
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: none;
+  transition: all 0.2s ease;
+}
+.parse-btn:active {
+  background: var(--color-secondary);
+}
+.parse-result {
+  margin-top: 10px;
+}
+.parse-success {
+  font-size: 13px;
+  color: #2e7d32;
+  background: #e8f5e9;
+  padding: 8px 10px;
+  border-radius: var(--radius-input);
+  font-weight: 500;
+}
+.parse-error {
+  font-size: 13px;
+  color: #c62828;
+  background: #ffebee;
+  padding: 8px 10px;
+  border-radius: var(--radius-input);
+  font-weight: 500;
+}
+.parse-warnings {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.parse-warning-item {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  background: #fff8e1;
+  padding: 6px 10px;
+  border-radius: 6px;
+  line-height: 1.4;
 }
 </style>
